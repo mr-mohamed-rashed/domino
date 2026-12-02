@@ -279,6 +279,30 @@ body {
   animation: turn-ring-countdown 10s linear forwards;
 }
 
+/* Compact mobile landscape layout (when phone is held sideways) */
+@media (max-height: 500px) {
+  .domino-topbar {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    margin-bottom: 2px !important;
+  }
+  .domino-header {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+  .domino-hand-tray {
+    height: 68px !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+  .domino-hand-tile {
+    width: 32px !important;
+    height: 60px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+}
+
 
 
 

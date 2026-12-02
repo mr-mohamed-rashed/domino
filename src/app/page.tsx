@@ -189,13 +189,13 @@ function DominoHalf({ val, large = false }: { val: number; large?: boolean }) {
   const activePips = pipMaps[val] || [];
 
   return (
-    <div className={`grid grid-cols-3 gap-0.5 justify-items-center items-center ${large ? 'w-9 h-9 p-1' : 'w-6 h-6 p-0.5'}`}>
+    <div className={`grid grid-cols-3 gap-0.5 justify-items-center items-center ${large ? 'w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 p-0.5 sm:p-1' : 'w-6 h-6 p-0.5'}`}>
       {Array.from({ length: 9 }).map((_, idx) => {
         const isPip = activePips.includes(idx);
         return (
           <div
             key={idx}
-            className={`${large ? 'w-2 h-2' : 'w-1.5 h-1.5'} rounded-full transition-all duration-300 ${
+            className={`${large ? 'w-1.5 h-1.5 sm:w-2 sm:h-2' : 'w-1.5 h-1.5'} rounded-full transition-all duration-300 ${
               isPip 
                 ? 'bg-gradient-to-br from-[#18181b] to-[#27272a] shadow-[inset_0_1px_1.5px_rgba(0,0,0,0.85),_0_0.5px_0.5px_rgba(255,255,255,0.4)]' 
                 : 'bg-transparent'
@@ -242,9 +242,9 @@ function RenderDomino({
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`relative rounded-sm flex items-center justify-center transition-all duration-150 cursor-pointer disabled:cursor-not-allowed select-none ${
+      className={`relative shrink-0 rounded-sm flex items-center justify-center transition-all duration-150 cursor-pointer disabled:cursor-not-allowed select-none ${
         large 
-          ? finalVertical ? 'flex-col w-12 h-24 py-2' : 'flex-row w-24 h-12 px-2'
+          ? finalVertical ? 'domino-hand-tile flex-col w-9 h-[72px] sm:w-11 sm:h-[88px] md:w-12 md:h-24 py-1 sm:py-2' : 'flex-row w-[72px] h-9 sm:w-[88px] sm:h-11 md:w-24 md:h-12 px-1 sm:px-2'
           : finalVertical ? 'flex-col w-7 h-14 py-1' : 'flex-row w-14 h-7 px-1'
       } ${
         ghost
@@ -375,6 +375,29 @@ function DominoGameContent() {
   // Chat feed logs
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Responsive board measurement so the domino snake always fits inside any screen
+  const boardContainerRef = useRef<HTMLDivElement>(null);
+  const [boardSize, setBoardSize] = useState<{ width: number; height: number }>({ width: 850, height: 440 });
+
+  useEffect(() => {
+    const el = boardContainerRef.current;
+    if (!el) return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setBoardSize({ width: rect.width, height: rect.height });
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    window.addEventListener('resize', updateSize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
+  }, [phase, gameMode]);
 
   const targetScore = gameMode === 'single' ? 101 : 151;
 
@@ -1265,7 +1288,7 @@ function DominoGameContent() {
   };
 
   return (
-    <div className="h-screen bg-transparent text-amber-100 flex flex-row font-sans select-none overflow-hidden relative">
+    <div className="h-dvh bg-transparent text-amber-100 flex flex-row font-sans select-none overflow-hidden relative">
       
       {/* Blurred Game Card Background */}
       <div 
@@ -1279,28 +1302,28 @@ function DominoGameContent() {
       <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/60 -z-10" />
 
       {/* LEFT SIDE: Wooden Domino Table Felt */}
-      <div className="flex-1 flex flex-col items-center justify-between p-2 relative border-r border-[#2d1405]">
+      <div className="flex-1 min-w-0 h-full flex flex-col items-center justify-between p-1 sm:p-2 relative border-r border-[#2d1405] overflow-hidden">
         
         {/* Top Cafe Lounge & Spectator Bar */}
-        <div className="w-full bg-slate-950/85 border border-amber-600/30 rounded-xl px-3 py-1.5 flex items-center justify-between z-20 mb-1 shadow-md">
-          <div className="flex items-center gap-2">
-            <span className="text-lg">☕</span>
-            <div>
-              <span className="text-xs font-black text-amber-300 block">{roomName}</span>
-              <span className="text-[10px] text-slate-400">
+        <div className="domino-topbar w-full bg-slate-950/85 border border-amber-600/30 rounded-xl px-2 py-1 sm:px-3 sm:py-1.5 flex items-center justify-between z-20 mb-0.5 sm:mb-1 shadow-md shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="text-sm sm:text-lg shrink-0">☕</span>
+            <div className="min-w-0">
+              <span className="text-[10px] sm:text-xs font-black text-amber-300 block truncate">{roomName}</span>
+              <span className="text-[9px] sm:text-[10px] text-slate-400 hidden sm:block">
                 {lang === 'ar' ? `رهان: ${stake} 🪙 • ${gameMode === 'partnership' ? 'شراكة 151' : 'فردي 101'}` : `Stake: ${stake} 🪙`}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold flex items-center gap-1.5 ${
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className={`px-1.5 sm:px-2.5 py-0.5 rounded-full border text-[9px] sm:text-[11px] font-bold flex items-center gap-1 ${
               isSpectator
                 ? 'bg-purple-500/20 border-purple-500/40 text-purple-300'
                 : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
             }`}>
               <span>{isSpectator ? '🎙️' : '⚔️'}</span>
-              <span>{isSpectator ? (lang === 'ar' ? 'مقاعد المتفرجين الصوتية' : 'Voice Spectator') : (lang === 'ar' ? 'أنت على الطاولة' : 'Playing')}</span>
+              <span className="hidden sm:inline">{isSpectator ? (lang === 'ar' ? 'مقاعد المتفرجين الصوتية' : 'Voice Spectator') : (lang === 'ar' ? 'أنت على الطاولة' : 'Playing')}</span>
             </div>
 
             {/* Quick Cafe Cheers */}
@@ -1308,7 +1331,7 @@ function DominoGameContent() {
               <button
                 type="button"
                 onClick={() => addChatMessage(isSpectator ? 'dealer' : 'you', isSpectator ? 'متفرج بالقهوة 🎙️' : 'أنت', '☕ قهوة تركي مظبوط على حسابي يا معلمين!')}
-                className="px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-xs cursor-pointer"
+                className="px-1.5 sm:px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 rounded-lg text-[11px] sm:text-xs cursor-pointer"
                 title="طلب قهوة"
               >
                 ☕
@@ -1316,7 +1339,7 @@ function DominoGameContent() {
               <button
                 type="button"
                 onClick={() => addChatMessage(isSpectator ? 'dealer' : 'you', isSpectator ? 'متفرج بالقهوة 🎙️' : 'أنت', '🍵 شاي بالنعناع للتربيزة هنا!')}
-                className="px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 rounded-lg text-xs cursor-pointer"
+                className="px-1.5 sm:px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 rounded-lg text-[11px] sm:text-xs cursor-pointer"
                 title="طلب شاي"
               >
                 🍵
@@ -1324,7 +1347,7 @@ function DominoGameContent() {
               <button
                 type="button"
                 onClick={() => addChatMessage(isSpectator ? 'dealer' : 'you', isSpectator ? 'متفرج بالقهوة 🎙️' : 'أنت', '👏 عاش يا وحش! رمية معلم!')}
-                className="px-2 py-0.5 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 rounded-lg text-xs cursor-pointer"
+                className="px-1.5 sm:px-2 py-0.5 bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 rounded-lg text-[11px] sm:text-xs cursor-pointer"
                 title="تشجيع"
               >
                 👏
@@ -1334,14 +1357,14 @@ function DominoGameContent() {
         </div>
 
         {/* Header with tournament cumulative scores */}
-        <header className="py-1.5 border-b border-amber-900/30 w-full z-10 bg-slate-950/40 rounded-xl px-4 flex justify-between items-center">
-          <div className="text-right">
-            <h2 className="text-sm font-black text-amber-400 tracking-wider">{t.title}</h2>
-            <p className="text-[9px] text-amber-600/70 font-mono mt-0.5">{t.subtitle}</p>
+        <header className="domino-header py-1 sm:py-1.5 border-b border-amber-900/30 w-full z-10 bg-slate-950/40 rounded-xl px-2 sm:px-4 flex justify-between items-center shrink-0">
+          <div className="text-right min-w-0">
+            <h2 className="text-[11px] sm:text-sm font-black text-amber-400 tracking-wider truncate">{t.title}</h2>
+            <p className="text-[9px] text-amber-600/70 font-mono mt-0.5 hidden md:block">{t.subtitle}</p>
           </div>
 
           {(phase === 'playing' || phase === 'roundover' || phase === 'gameover') && (
-            <div className="bg-amber-950/40 px-3 py-1 rounded-lg border border-amber-900/30 text-xs font-mono font-bold flex gap-4">
+            <div className="bg-amber-950/40 px-2 sm:px-3 py-0.5 sm:py-1 rounded-lg border border-amber-900/30 text-[10px] sm:text-xs font-mono font-bold flex gap-2 sm:gap-4 shrink-0">
               <span className="text-amber-400">{gameMode === 'single' ? t.youLabel : (lang === 'ar' ? 'فريقك' : 'Team 1')}: {team1Score} / {targetScore}</span>
               <span className="text-amber-600">VS</span>
               <span className="text-red-400">{gameMode === 'single' ? t.bot1Name : (lang === 'ar' ? 'المنافس' : 'Team 2')}: {team2Score} / {targetScore}</span>
@@ -1519,26 +1542,23 @@ function DominoGameContent() {
         )}
 
         {(phase === 'playing' || phase === 'roundover' || phase === 'gameover') && (
-          <div className="flex-1 w-full flex flex-col justify-between relative h-full my-4">
+          <div className="flex-1 min-h-0 w-full flex flex-col justify-between gap-1 sm:gap-2 relative py-1 sm:py-2 overflow-hidden">
             
             {/* Seating Layout depending on mode */}
             {gameMode === 'single' ? (
-              <div className="text-center">
+              <div className="text-center shrink-0">
                 {renderDominoPlayerCard(1, '🤖', 'mx-auto', 'bottom')}
               </div>
             ) : (
-              <div className="flex justify-between items-center px-6">
+              <div className="flex justify-between items-center px-1 sm:px-6 shrink-0">
                 {renderDominoPlayerCard(1, '🤖', '', 'right')}
                 {renderDominoPlayerCard(2, '🎩', '', 'bottom')}
                 {renderDominoPlayerCard(3, '🎲', '', 'left')}
               </div>
             )}
 
-            {/* Middle Board Train Area */}
-            <div 
-              className="absolute top-[54%] left-1/2 w-full flex flex-col items-center justify-center z-10 px-4"
-              style={{ transform: 'translate(-50%, -50%)' }}
-            >
+            {/* Middle Board Train Area (auto-fits available height & width on mobile portrait/landscape) */}
+            <div className="flex-1 min-h-0 w-full flex flex-col items-center justify-center z-10 px-1 sm:px-4 relative">
               
               <style>{`
                 @keyframes board-shake {
@@ -1560,16 +1580,17 @@ function DominoGameContent() {
               `}</style>
 
               <div 
-                className={`w-full max-w-[850px] h-[440px] relative p-6 overflow-hidden flex items-center justify-center ${
+                ref={boardContainerRef}
+                className={`w-full max-w-[850px] h-full max-h-[440px] relative p-2 sm:p-5 overflow-hidden flex items-center justify-center ${
                   shouldShake ? 'board-shake-active' : ''
                 } ${
-                  activeSkin === 'default' ? 'rounded-[32px]' : 'rounded-none'
+                  activeSkin === 'default' ? 'rounded-2xl sm:rounded-[32px]' : 'rounded-none'
                 }`}
                 style={
                   activeSkin === 'default'
                     ? {
                         background: 'radial-gradient(circle, #0f4022 0%, #082413 100%)',
-                        border: '12px solid #2d1405',
+                        border: '6px solid #2d1405',
                         boxShadow: '0 15px 40px rgba(0,0,0,0.85), inset 0 8px 24px rgba(0,0,0,0.85), 0 2px 0 #4a220b, inset 0 2px 4px rgba(255,255,255,0.05)'
                       }
                     : {
@@ -1745,6 +1766,7 @@ function DominoGameContent() {
                       const layoutTiles = finalLayoutItems.map(item => ({ type: item.type, tile: item.tile }));
 
                       // Center the entire calculated path relative to the board container
+                      let boardScale = 1;
                       if (layout.length > 0) {
                         const xs = layout.map((l) => {
                           const w = l.isVertical ? 28 : 56;
@@ -1763,6 +1785,12 @@ function DominoGameContent() {
                         const midX = (minX + maxX) / 2;
                         const midY = (minY + maxY) / 2;
 
+                        const pathW = Math.max(80, maxX - minX);
+                        const pathH = Math.max(80, maxY - minY);
+                        const availW = Math.max(120, boardSize.width - 28);
+                        const availH = Math.max(90, boardSize.height - 28);
+                        boardScale = Math.min(1, availW / pathW, availH / pathH);
+
                         // Center point of the container relative to 0, 0
                         const offsetX = -midX;
                         const offsetY = -midY;
@@ -1773,7 +1801,16 @@ function DominoGameContent() {
                         });
                       }
 
-                      return layoutTiles.map((item, idx) => {
+                      return (
+                        <div
+                          className="relative w-full h-full"
+                          style={{
+                            transform: `scale(${boardScale})`,
+                            transformOrigin: 'center center',
+                            transition: 'transform 0.35s ease-out',
+                          }}
+                        >
+                          {layoutTiles.map((item, idx) => {
                         const lay = layout[idx] || { x: 0, y: 0, isVertical: false, dirX: 1 };
                         const style = getSnakeStyle(idx, lay.x, lay.y);
 
@@ -1844,7 +1881,9 @@ function DominoGameContent() {
                             />
                           </div>
                         );
-                      });
+                      })}
+                        </div>
+                      );
                     })()}
                   </>
                 )}
@@ -1865,14 +1904,38 @@ function DominoGameContent() {
             </div>
 
             {/* Bottom Row Player Hands */}
-            <div className="space-y-3">
-              <div className="flex justify-between items-center text-[10px] px-2">
-                {renderDominoPlayerCard(0, '👑', 'ml-2', 'top')}
-                <div className="flex gap-2">
+            <div className="space-y-1 sm:space-y-2 shrink-0">
+              <div className="flex justify-between items-center text-[10px] px-1 sm:px-2 gap-2">
+                {renderDominoPlayerCard(0, '👑', 'ml-1 sm:ml-2', 'top')}
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  {/* Compact Emote Selector */}
+                  <div className="flex items-center gap-1 bg-slate-950/90 border border-amber-500/30 p-0.5 sm:p-1 rounded-xl shadow-md">
+                    <button 
+                      onClick={() => triggerPlayerEmote(0, 'wizard')}
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-indigo-950 border border-indigo-500 flex items-center justify-center text-xs sm:text-sm hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                      title={lang === 'en' ? 'Wizard 🧙' : 'الساحر 🧙‍♂️'}
+                    >
+                      🧙‍♂️
+                    </button>
+                    <button 
+                      onClick={() => triggerPlayerEmote(0, 'iron_hero')}
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-cyan-950 border border-cyan-500 flex items-center justify-center text-xs sm:text-sm hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                      title={lang === 'en' ? 'Iron Hero 🤖' : 'البطل الحديدي 🤖'}
+                    >
+                      🤖
+                    </button>
+                    <button 
+                      onClick={() => triggerPlayerEmote(0, 'ranger')}
+                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-emerald-950 border border-emerald-500 flex items-center justify-center text-xs sm:text-sm hover:scale-110 active:scale-95 transition-all cursor-pointer"
+                      title={lang === 'en' ? 'Ranger 🏹' : 'الرينجر 🏹'}
+                    >
+                      🏹
+                    </button>
+                  </div>
                   {passTimer !== null && (
                     <button
                       onClick={handlePassTurn}
-                      className="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-[10px] font-black rounded-lg cursor-pointer transition-all border border-rose-500 animate-bounce"
+                      className="px-3 sm:px-4 py-1 sm:py-1.5 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-[10px] font-black rounded-lg cursor-pointer transition-all border border-rose-500 animate-bounce"
                       style={{ cursor: 'pointer' }}
                     >
                       {t.passBtn}
@@ -1882,31 +1945,8 @@ function DominoGameContent() {
               </div>
 
               {/* Interactive Domino Tiles in Hand */}
-              <div className="flex gap-4 overflow-x-auto py-4 px-3 justify-center max-w-full scrollbar-none h-36 items-center bg-black/20 rounded-2xl border border-amber-950/10 relative">
-                {/* Floating Emote Selector Panel for You */}
-                <div className="absolute right-2 top-2 z-40 flex items-center gap-1 bg-slate-950/95 border border-amber-500/30 p-1 rounded-xl shadow-lg">
-                  <button 
-                    onClick={() => triggerPlayerEmote(0, 'wizard')}
-                    className="w-7 h-7 rounded-full bg-indigo-950 border border-indigo-500 flex items-center justify-center text-sm hover:scale-110 active:scale-95 transition-all cursor-pointer"
-                    title={lang === 'en' ? 'Wizard 🧙' : 'الساحر 🧙‍♂️'}
-                  >
-                    🧙‍♂️
-                  </button>
-                  <button 
-                    onClick={() => triggerPlayerEmote(0, 'iron_hero')}
-                    className="w-7 h-7 rounded-full bg-cyan-950 border border-cyan-500 flex items-center justify-center text-sm hover:scale-110 active:scale-95 transition-all cursor-pointer"
-                    title={lang === 'en' ? 'Iron Hero 🤖' : 'البطل الحديدي 🤖'}
-                  >
-                    🤖
-                  </button>
-                  <button 
-                    onClick={() => triggerPlayerEmote(0, 'ranger')}
-                    className="w-7 h-7 rounded-full bg-emerald-950 border border-emerald-500 flex items-center justify-center text-sm hover:scale-110 active:scale-95 transition-all cursor-pointer"
-                    title={lang === 'en' ? 'Ranger 🏹' : 'الرينجر 🏹'}
-                  >
-                    🏹
-                  </button>
-                </div>
+              <div className="domino-hand-tray w-full overflow-x-auto py-1.5 sm:py-3 px-2 scrollbar-none h-[84px] sm:h-[112px] md:h-32 flex items-center bg-black/25 rounded-xl sm:rounded-2xl border border-amber-950/20">
+                <div className="flex gap-1.5 sm:gap-3 md:gap-4 items-center mx-auto">
                 {(() => {
                   let highestDouble = -1;
                   if (boardTrain.length === 0 && team1Score === 0 && team2Score === 0) {
@@ -1949,6 +1989,7 @@ function DominoGameContent() {
                     );
                   });
                 })()}
+                </div>
               </div>
             </div>
 
@@ -2002,29 +2043,29 @@ function DominoGameContent() {
 
       </div>
 
-      {/* RIGHT SIDE: Vertical Boneyard Stack (Matches Mockup) */}
+      {/* RIGHT SIDE: Vertical Boneyard Stack (Compact on mobile) */}
       {phase === 'playing' && gameMode === 'single' && (
-        <div className="w-[120px] shrink-0 h-full py-4 pr-4 pl-2 flex flex-col items-center gap-4 relative z-10 overflow-hidden">
+        <div className="w-[62px] sm:w-[92px] md:w-[120px] shrink-0 h-full py-2 sm:py-4 pr-1.5 sm:pr-4 pl-1 sm:pl-2 flex flex-col items-center gap-2 sm:gap-4 relative z-10 overflow-hidden">
           
           {/* Header Box */}
-          <div className="w-full bg-[#0a0502]/80 border border-amber-900/40 rounded-xl p-2.5 flex flex-col items-center gap-2 shadow-lg">
-            <h3 className="text-[10px] font-black text-amber-500/90 tracking-widest uppercase text-center leading-tight drop-shadow-md">
-              {lang === 'ar' ? 'السحّاب' : 'DRAW FACEDOWN TILE'}
+          <div className="w-full bg-[#0a0502]/80 border border-amber-900/40 rounded-lg sm:rounded-xl p-1.5 sm:p-2.5 flex flex-col items-center gap-1 sm:gap-2 shadow-lg">
+            <h3 className="text-[8px] sm:text-[10px] font-black text-amber-500/90 tracking-wider sm:tracking-widest uppercase text-center leading-tight drop-shadow-md">
+              {lang === 'ar' ? 'السحّاب' : 'DRAW'}
             </h3>
-            <span className="text-[14px] bg-amber-950/80 w-full text-center py-1 rounded-md border border-amber-800/50 text-amber-400 font-mono font-bold shadow-inner">
+            <span className="text-[11px] sm:text-[14px] bg-amber-950/80 w-full text-center py-0.5 sm:py-1 rounded-md border border-amber-800/50 text-amber-400 font-mono font-bold shadow-inner">
               {boneyard.length}
             </span>
           </div>
 
           {/* Vertical Stack of Horizontal Tiles */}
           {boneyard.length > 0 && (
-            <div className="flex-1 w-full overflow-y-auto overflow-x-hidden scrollbar-none flex flex-col items-center gap-1.5 pb-4 pt-2">
+            <div className="flex-1 w-full overflow-y-auto overflow-x-hidden scrollbar-none flex flex-col items-center gap-1 sm:gap-1.5 pb-2 sm:pb-4 pt-1 sm:pt-2">
               {boneyard.map((_, idx) => (
                 <div 
                   key={`boneyard-tile-${idx}`} 
-                  className="w-[64px] h-[32px] shrink-0 relative transition-transform hover:-translate-x-1 cursor-pointer opacity-90 hover:opacity-100"
+                  className="w-[46px] h-[24px] sm:w-[64px] sm:h-[32px] shrink-0 relative transition-transform hover:-translate-x-1 cursor-pointer opacity-90 hover:opacity-100"
                 >
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 scale-[0.8]">
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 scale-[0.58] sm:scale-[0.8]">
                     <RenderDominoBack
                       onClick={() => handleDrawTile(idx)}
                       disabled={turn !== 0 || !!userHasMove}

@@ -514,7 +514,7 @@ function DominoGameContent() {
       title: '🎲 صالة الدومينو البلدية المتميزة 🎲',
       subtitle: `بطولة الدومينو البلدي (${gameMode === 'single' ? 'لاعب ضد لاعب إلى 101' : 'شراكة 4 لاعبين إلى 151'})`,
       modeLabel: 'اختر طريقة اللعب:',
-      modeSingle: 'فردي (2 لاعبين - هدف 101) 👤 vs 🤖',
+      modeSingle: 'فردي (2 لاعبين - هدف 101) 👤 vs 👤',
       modePartnership: 'زوجي (شراكة 4 لاعبين - هدف 151) 👥 vs 👥',
       startBtn: '🪙 دفع 50 عملة والبدء بتفنيط الدومينو',
       shufflingText: '🀄 جاري خلط وغسيل أحجار الدومينو على طاولة القهوة...',
@@ -529,9 +529,9 @@ function DominoGameContent() {
       gameOverWin: `🏆 مبروك! فزت ووصلت إلى ${targetScore} نقطة أولاً! حصلت على +150 عملة 🪙`,
       gameOverLoss: `💥 خسارة! لقد وصل الخصم إلى ${targetScore} نقطة أولاً. خصم 50 عملة 🪙`,
       youLabel: 'أنت',
-      bot1Name: 'عزت أونو 🤖',
-      bot2Name: 'شريكك البوت 🤝',
-      bot3Name: 'فريد البوت 🎲',
+      bot1Name: 'طارق القاهرة',
+      bot2Name: 'ليان دبي (شريكك)',
+      bot3Name: 'سلطان الرياض',
       scoreLabel: 'النقاط التراكمية',
       roundOverTitle: 'نهاية الدور الحالي!',
       roundWinnerMsg: 'الفائز بالدور: {winner} (كسب +{points} نقطة لمجموع فريقه)',
@@ -544,7 +544,7 @@ function DominoGameContent() {
       title: '🎲 Classic Dominoes Cafe 🎲',
       subtitle: `Dominoes Tournament (${gameMode === 'single' ? '1v1 target 101' : '4-players partnership target 151'})`,
       modeLabel: 'Choose Game Mode:',
-      modeSingle: 'Single (1v1 - Target 101) 👤 vs 🤖',
+      modeSingle: 'Single (1v1 - Target 101) 👤 vs 👤',
       modePartnership: 'Partnership (4-Players - Target 151) 👥 vs 👥',
       startBtn: '🪙 Pay 50 Coins Buy-in to Shuffle',
       shufflingText: '🀄 Washing and shuffling the pips tiles...',
@@ -559,9 +559,9 @@ function DominoGameContent() {
       gameOverWin: `🏆 Tournament Victory! Reached ${targetScore} points! Earned +150 Gold 🪙`,
       gameOverLoss: `💥 Defeat! Opponent reached ${targetScore} points first. Penalty -50 Gold 🪙`,
       youLabel: 'You',
-      bot1Name: 'Ezzo Bot 🤖',
-      bot2Name: 'Your Partner 🤝',
-      bot3Name: 'Fared Bot 🎲',
+      bot1Name: 'Tarek Cairo',
+      bot2Name: 'Layan Dubai (Partner)',
+      bot3Name: 'Sultan Riyadh',
       scoreLabel: 'Cumulative Score',
       roundOverTitle: 'Round Over!',
       roundWinnerMsg: 'Round Winner: {winner} (Gained +{points} points for Team)',
@@ -1270,7 +1270,15 @@ function DominoGameContent() {
     const hasEmote = playerEmotes[playerIdx].active && playerEmotes[playerIdx].character !== null;
     const activeChar = playerEmotes[playerIdx].character;
 
-    let avatarSymbol = defaultAvatar;
+    const avatarMap: Record<number, string> = {
+      0: searchParams.get('avatar') || '/avatars/avatar_1.jpg',
+      1: '/avatars/avatar_6.jpg',
+      2: '/avatars/avatar_3.jpg',
+      3: '/avatars/avatar_2.jpg',
+    };
+    const playerPhoto = avatarMap[playerIdx] || '/avatars/avatar_4.jpg';
+
+    let avatarSymbol: string | null = null;
     let avatarBorder = 'border-amber-400';
     let avatarBg = 'bg-slate-900';
 
@@ -1279,7 +1287,7 @@ function DominoGameContent() {
       avatarBorder = 'border-violet-400 animate-pulse scale-110';
       avatarBg = 'bg-violet-950';
     } else if (activeChar === 'iron_hero') {
-      avatarSymbol = '🤖';
+      avatarSymbol = '🛡️';
       avatarBorder = 'border-cyan-400 animate-pulse scale-110';
       avatarBg = 'bg-cyan-950';
     } else if (activeChar === 'ranger') {
@@ -1314,8 +1322,12 @@ function DominoGameContent() {
         } rounded-xl sm:rounded-2xl p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 w-[84px] sm:w-28 shadow-xl transition-all duration-300 relative`}>
           
           {/* Avatar Container */}
-          <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-base border border-slate-700 shadow-inner select-none pointer-events-none transition-all duration-300 shrink-0 ${avatarBg} ${avatarBorder}`}>
-            <span>{avatarSymbol}</span>
+          <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full overflow-hidden flex items-center justify-center text-xs sm:text-base border border-slate-700 shadow-inner select-none pointer-events-none transition-all duration-300 shrink-0 ${avatarBg} ${avatarBorder}`}>
+            {avatarSymbol ? (
+              <span>{avatarSymbol}</span>
+            ) : (
+              <img src={playerPhoto} alt={player.name} className="w-full h-full object-cover" />
+            )}
           </div>
 
           {/* Info */}

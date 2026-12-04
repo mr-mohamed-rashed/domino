@@ -300,6 +300,9 @@ function DominoGameContent() {
   const stake = parseInt(searchParams.get('stake') || '50', 10);
   const autoStart = searchParams.get('autoStart') === 'true';
   const playersParam = searchParams.get('players');
+  const goldCoinsParam = searchParams.get('goldCoins');
+  const unlockedParam = searchParams.get('unlocked');
+  const equippedParam = searchParams.get('equipped');
 
   // Game Mode: 'single' (2 players, 101 target) vs 'partnership' (4 players, 151 target)
   const [gameMode, setGameMode] = useState<'single' | 'partnership'>('single');
@@ -413,20 +416,33 @@ function DominoGameContent() {
 
   useEffect(() => {
     const saved = localStorage.getItem('gaming_portal_profile');
-    if (saved) {
-      setProfile(JSON.parse(saved));
+    let baseProfile = saved
+      ? JSON.parse(saved)
+      : { id: userId, username: searchParams.get('username') || 'Legend', gold_coins: 1000, unlocked_emotes: [] };
+
+    if (goldCoinsParam !== null && !Number.isNaN(Number(goldCoinsParam))) {
+      baseProfile = { ...baseProfile, id: userId, gold_coins: Number(goldCoinsParam) };
     }
+    setProfile(baseProfile);
+
     const savedSkins = localStorage.getItem('domino_unlocked_skins');
-    if (savedSkins) {
-      setUnlockedSkins(JSON.parse(savedSkins));
-    } else {
-      localStorage.setItem('domino_unlocked_skins', JSON.stringify(['default']));
-    }
-    const savedActive = localStorage.getItem('domino_active_skin');
-    if (savedActive) {
+    const localSkins: string[] = savedSkins ? JSON.parse(savedSkins) : ['default'];
+    const remoteSkins = unlockedParam
+      ? unlockedParam
+          .split(',')
+          .filter((s) => s.startsWith('domino_skin_'))
+          .map((s) => s.replace('domino_skin_', ''))
+      : [];
+    const mergedSkins = Array.from(new Set(['default', ...localSkins, ...remoteSkins]));
+    setUnlockedSkins(mergedSkins);
+    localStorage.setItem('domino_unlocked_skins', JSON.stringify(mergedSkins));
+
+    const savedActive = equippedParam || localStorage.getItem('domino_active_skin');
+    if (savedActive && mergedSkins.includes(savedActive)) {
       setActiveSkin(savedActive);
+      localStorage.setItem('domino_active_skin', savedActive);
     }
-  }, []);
+  }, [userId, goldCoinsParam, unlockedParam, equippedParam, searchParams]);
 
   const skinsList = [
     { id: 'default', nameAr: 'طاولة العشب البلدية الخضراء', nameEn: 'Municipal Green Felt Table', path: 'default', price: 0 },
@@ -459,17 +475,38 @@ function DominoGameContent() {
     localStorage.setItem('gaming_portal_profile', JSON.stringify(currentProfile));
     setProfile({ ...currentProfile });
 
-    const nextSkins = [...unlockedSkins, skinId];
+    const nextSkins = Array.from(new Set([...unlockedSkins, skinId]));
     setUnlockedSkins(nextSkins);
     localStorage.setItem('domino_unlocked_skins', JSON.stringify(nextSkins));
 
-    window.parent.postMessage({ type: 'UPDATE_PROFILE', profile: currentProfile }, '*');
-    alert(lang === 'ar' ? '🎉 تم الشراء بنجاح! يمكنك الآن تطبيق المظهر.' : '🎉 Purchase successful! You can now apply the skin.');
+    // Auto-activate immediately so it shows as "نشط 🟢" right away
+    setActiveSkin(skinId);
+    localStorage.setItem('domino_active_skin', skinId);
+
+    window.parent.postMessage(
+      {
+        type: 'UNLOCK_ITEM',
+        itemId: `domino_skin_${skinId}`,
+        price,
+        equipKey: 'domino_skin',
+        equipVal: skinId,
+        newCoins: currentProfile.gold_coins,
+      },
+      '*'
+    );
   };
 
   const applySkin = (skinId: string) => {
     setActiveSkin(skinId);
     localStorage.setItem('domino_active_skin', skinId);
+    window.parent.postMessage(
+      {
+        type: 'EQUIP_ITEM',
+        equipKey: 'domino_skin',
+        equipVal: skinId,
+      },
+      '*'
+    );
   };
 
   const t = {

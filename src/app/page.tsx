@@ -303,6 +303,8 @@ function DominoGameContent() {
 
   // Game Mode: 'single' (2 players, 101 target) vs 'partnership' (4 players, 151 target)
   const [gameMode, setGameMode] = useState<'single' | 'partnership'>('single');
+  const gameModeRef = useRef<'single' | 'partnership'>('single');
+  gameModeRef.current = gameMode;
 
   // Tournament Cumulative Partnership Scores
   const [team1Score, setTeam1Score] = useState<number>(0);
@@ -542,31 +544,35 @@ function DominoGameContent() {
     setChatMessages((prev) => [...prev, { id: `${Date.now()}-${Math.random()}`, sender, senderName, text, time }]);
   };
 
-  const startShuffle = () => {
+  const startShuffle = (modeOverride?: 'single' | 'partnership') => {
+    const activeMode = modeOverride || gameModeRef.current;
     setTeam1Score(0);
     setTeam2Score(0);
     synth.playShuffle();
     setPhase('shuffling');
     setChatMessages([]);
     addChatMessage('dealer', t.dealerName, lang === 'ar' 
-      ? `يا هلا بالمعلمين! بدأت لعبة دومينو بنظام (${gameMode === 'single' ? 'فردي إلى 101' : 'زوجي شراكة إلى 151'})... ☕🀄` 
-      : `Welcome! Game started in (${gameMode === 'single' ? 'Single 101' : 'Partnership 151'}) mode... ☕🀄`);
+      ? `يا هلا بالمعلمين! بدأت لعبة دومينو بنظام (${activeMode === 'single' ? 'فردي إلى 101' : 'زوجي شراكة إلى 151'})... ☕🀄` 
+      : `Welcome! Game started in (${activeMode === 'single' ? 'Single 101' : 'Partnership 151'}) mode... ☕🀄`);
 
     setTimeout(() => {
-      startDealing();
+      startDealing(activeMode);
     }, 2500);
   };
 
   // Auto-start from URL query parameters (Cafe Room Entry)
   useEffect(() => {
+    const targetMode: 'single' | 'partnership' = playersParam === '4' ? 'partnership' : 'single';
     if (playersParam === '4') {
       setGameMode('partnership');
+      gameModeRef.current = 'partnership';
     } else if (playersParam === '2') {
       setGameMode('single');
+      gameModeRef.current = 'single';
     }
     if (autoStart && phase === 'init') {
       const timer = setTimeout(() => {
-        startShuffle();
+        startShuffle(targetMode);
       }, 500);
       return () => clearTimeout(timer);
     }
@@ -618,7 +624,8 @@ function DominoGameContent() {
     }, 2500);
   };
 
-  const startDealing = () => {
+  const startDealing = (modeOverride?: 'single' | 'partnership') => {
+    const activeMode = modeOverride || gameModeRef.current;
     setPhase('dealing');
     setDealtCount(0);
 
@@ -630,13 +637,14 @@ function DominoGameContent() {
       if (count >= 7) {
         clearInterval(interval);
         setTimeout(() => {
-          setupDominoes();
+          setupDominoes(activeMode);
         }, 300);
       }
     }, 1500 / 7);
   };
 
-  const setupDominoes = () => {
+  const setupDominoes = (modeOverride?: 'single' | 'partnership') => {
+    const activeMode = modeOverride || gameModeRef.current;
     const tiles: DominoTile[] = [];
     for (let i = 0; i <= 6; i++) {
       for (let j = i; j <= 6; j++) {
@@ -651,7 +659,7 @@ function DominoGameContent() {
 
     let pCards: DominoTile[][] = [];
 
-    if (gameMode === 'single') {
+    if (activeMode === 'single') {
       // 2 Players: You & Bot 1. Rest go to boneyard.
       const bone = tiles.slice(14);
       pCards = [player, bot1];
@@ -1033,7 +1041,10 @@ function DominoGameContent() {
     const timer = setTimeout(() => {
       const botIdx = turn;
       const bot = players[botIdx];
-      if (!bot) return;
+      if (!bot) {
+        setTurn(0);
+        return;
+      }
 
       const playable: { tile: DominoTile; side: 'left' | 'right' }[] = [];
       
@@ -1581,6 +1592,7 @@ function DominoGameContent() {
 
               <div 
                 ref={boardContainerRef}
+                dir="ltr"
                 className={`w-full max-w-[850px] h-full max-h-[440px] relative p-2 sm:p-5 overflow-hidden flex items-center justify-center ${
                   shouldShake ? 'board-shake-active' : ''
                 } ${

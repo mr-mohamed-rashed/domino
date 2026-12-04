@@ -244,7 +244,7 @@ function RenderDomino({
       disabled={disabled}
       className={`relative shrink-0 rounded-sm flex items-center justify-center transition-all duration-150 cursor-pointer disabled:cursor-not-allowed select-none ${
         large 
-          ? finalVertical ? 'domino-hand-tile flex-col w-9 h-[72px] sm:w-11 sm:h-[88px] md:w-12 md:h-24 py-1 sm:py-2' : 'flex-row w-[72px] h-9 sm:w-[88px] sm:h-11 md:w-24 md:h-12 px-1 sm:px-2'
+          ? finalVertical ? 'domino-hand-tile flex-col w-8 h-16 sm:w-11 sm:h-[88px] md:w-12 md:h-24 py-1 sm:py-2' : 'flex-row w-16 h-8 sm:w-[88px] sm:h-11 md:w-24 md:h-12 px-1 sm:px-2'
           : finalVertical ? 'flex-col w-7 h-14 py-1' : 'flex-row w-14 h-7 px-1'
       } ${
         ghost
@@ -1132,9 +1132,9 @@ function DominoGameContent() {
 
         checkBlockCondition(
           players[0].cards,
-          players[1].cards,
-          players[2]?.cards || [],
-          players[3]?.cards || [],
+          botIdx === 1 ? nextBotHand : players[1].cards,
+          botIdx === 2 ? nextBotHand : (players[2]?.cards || []),
+          botIdx === 3 ? nextBotHand : (players[3]?.cards || []),
           newLeft!,
           newRight!,
           nextTurn
@@ -1263,10 +1263,10 @@ function DominoGameContent() {
         {/* Cute Card Body */}
         <div className={`bg-slate-950/90 border-2 ${
           isActive ? 'border-amber-400 shadow-amber-500/20 scale-105' : 'border-slate-800'
-        } rounded-2xl p-1.5 flex items-center gap-1.5 w-28 shadow-xl transition-all duration-300 relative`}>
+        } rounded-xl sm:rounded-2xl p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 w-[84px] sm:w-28 shadow-xl transition-all duration-300 relative`}>
           
           {/* Avatar Container */}
-          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-base border border-slate-700 shadow-inner select-none pointer-events-none transition-all duration-300 ${avatarBg} ${avatarBorder}`}>
+          <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-base border border-slate-700 shadow-inner select-none pointer-events-none transition-all duration-300 shrink-0 ${avatarBg} ${avatarBorder}`}>
             <span>{avatarSymbol}</span>
           </div>
 
@@ -1944,8 +1944,19 @@ function DominoGameContent() {
                 </div>
               </div>
 
-              {/* Interactive Domino Tiles in Hand */}
-              <div className="domino-hand-tray w-full overflow-x-auto py-1.5 sm:py-3 px-2 scrollbar-none h-[84px] sm:h-[112px] md:h-32 flex items-center bg-black/25 rounded-xl sm:rounded-2xl border border-amber-950/20">
+              {/* Turn Indicator + Interactive Domino Tiles in Hand */}
+              <div className="w-full flex items-center justify-center mb-1">
+                <span className={`px-3 py-0.5 rounded-full text-[10px] sm:text-xs font-black border ${
+                  turn === 0
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 animate-pulse'
+                    : 'bg-slate-900/80 border-slate-700 text-amber-300'
+                }`}>
+                  {turn === 0
+                    ? (lang === 'ar' ? '🟢 دورك الآن — اضغط على البلاطة المضيئة للعب' : '🟢 Your Turn — Tap a highlighted tile')
+                    : (lang === 'ar' ? `⏳ دور ${players[turn]?.name || 'الخصم'}...` : `⏳ ${players[turn]?.name || 'Opponent'}'s turn...`)}
+                </span>
+              </div>
+              <div className="domino-hand-tray w-full overflow-x-auto py-1 sm:py-3 px-1.5 sm:px-2 scrollbar-none h-[76px] sm:h-[112px] md:h-32 flex items-center bg-black/25 rounded-xl sm:rounded-2xl border border-amber-950/20">
                 <div className="flex gap-1.5 sm:gap-3 md:gap-4 items-center mx-auto">
                 {(() => {
                   let highestDouble = -1;

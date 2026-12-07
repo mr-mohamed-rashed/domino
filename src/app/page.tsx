@@ -2,6 +2,13 @@
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import {
+  getOrCreateGuestIdentity,
+  generateShortCode,
+  joinCafeRoomChannel,
+  saveCafeInvite,
+  type CafePeer,
+} from '@/lib/cafeRoomSync';
 
 // Domino Tile representation
 interface DominoTile {
@@ -293,7 +300,32 @@ function RenderDominoBack({ onClick, disabled = false }: { onClick?: () => void;
 function DominoGameContent() {
   const searchParams = useSearchParams();
   const lang = searchParams.get('lang') === 'en' ? 'en' : 'ar';
-  const userId = searchParams.get('userId') || 'mock-user-developer-admin';
+  const [identity] = useState(() =>
+    getOrCreateGuestIdentity(
+      searchParams.get('userId'),
+      searchParams.get('username'),
+      searchParams.get('avatar')
+    )
+  );
+  const userId = identity.id;
+  const [roomId] = useState<string>(() => searchParams.get('r') || searchParams.get('roomId') || generateShortCode());
+  const [roomPeers, setRoomPeers] = useState<CafePeer[]>([]);
+
+  useEffect(() => {
+    const conn = joinCafeRoomChannel({
+      gameKey: 'domino',
+      roomId,
+      self: {
+        id: identity.id,
+        username: identity.username,
+        avatar: identity.avatar,
+        isHost: searchParams.get('isHost') !== 'false',
+        joinedAt: Date.now(),
+      },
+      onPeersChange: setRoomPeers,
+    });
+    return () => conn.leave();
+  }, [roomId, identity.id]);
   const role = searchParams.get('role') || 'player';
   const isSpectator = role === 'spectator';
   const roomName = searchParams.get('roomName') || (lang === 'ar' ? 'طاولة القهوة البلدي' : 'Domino Cafe Table');
@@ -1377,6 +1409,32 @@ function DominoGameContent() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                await saveCafeInvite({
+                  code: roomId,
+                  gameKey: 'domino',
+                  roomName,
+                  hostId: identity.id,
+                  hostName: identity.username,
+                  hostAvatar: identity.avatar,
+                  stake,
+                  maxPlayers: gameMode === 'partnership' ? 4 : 2,
+                });
+                if (window.parent !== window) {
+                  window.parent.postMessage({ type: 'SHARE_INVITE', roomId, gameKey: 'domino', roomName, hostName: identity.username, hostAvatar: identity.avatar, stake }, '*');
+                  return;
+                }
+                const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(roomId)}`;
+                try {
+                  await navigator.clipboard.writeText(shareUrl);
+                } catch {}
+              }}
+              className="px-2 sm:px-2.5 py-0.5 rounded-full bg-sky-600 hover:bg-sky-500 text-white text-[9px] sm:text-[11px] font-black cursor-pointer"
+            >
+              📤 {lang === 'ar' ? `دعوة (${roomId})` : `Invite (${roomId})`} • {Math.max(1, roomPeers.length)}
+            </button>
             <div className={`px-1.5 sm:px-2.5 py-0.5 rounded-full border text-[9px] sm:text-[11px] font-bold flex items-center gap-1 ${
               isSpectator
                 ? 'bg-purple-500/20 border-purple-500/40 text-purple-300'
